@@ -4,9 +4,9 @@
 
 # Patina
 
-**A free app for making Minecraft resource packs, without fighting the files.**
+**Anyone can make a Minecraft texture pack.**
 
-Paint textures, build 3D models, add custom items and change sounds in one place, with or without code.
+If you can paint, or just know what looks good, you can make your own pack. Patina is a free app that takes care of the files, folders and code for you.
 Works with Minecraft: Java Edition 1.7.2 to 26.4.1.
 
 [**Download for Windows**](../../releases/latest/download/release.zip) · [All releases](../../releases)
@@ -14,6 +14,12 @@ Works with Minecraft: Java Edition 1.7.2 to 26.4.1.
 <img src="docs/images/paint.png" alt="Painting a pig, with the flat texture and the 3D mob side by side">
 
 </div>
+
+## You make it look good, Patina does the rest
+
+Making a texture pack usually means finding the right folders, naming files exactly right and editing code. In Patina you pick something from the game, like a pig, a sword or a block, and paint it. You see it in 3D while you work, and Patina puts everything in the right place for your Minecraft version.
+
+You don't have to start from nothing either. Every original texture is there to change, and you can undo or reset anything.
 
 ## Make your first pack
 
@@ -64,7 +70,7 @@ Replace, record or trim any sound. Add fonts and icons. Change any text in the g
 ## Questions
 
 **Do I need to know how to code?**
-No. Everything can be done by clicking, painting and dragging. If you do code, you can edit the JSON and shaders directly, with suggestions as you type.
+No, and you don't need to know how pack files work either. Everything can be done by clicking, painting and dragging. If you do code, you can also edit the JSON and shaders directly, with suggestions as you type.
 
 **Is a texture pack the same as a resource pack?**
 Yes. Minecraft renamed texture packs to resource packs in 1.6, when they started to include sounds, models and text as well as textures.
