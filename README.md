@@ -4,9 +4,10 @@
 
 # Patina
 
-**Make Minecraft resource packs without fighting the files.**
+**A free app for making Minecraft resource packs, without fighting the files.**
 
-Paint, model, record and code your pack in one app. Patina writes every file in the format your Minecraft version expects.
+Paint textures, build 3D models, add custom items and change sounds in one place, with or without code.
+Works with Minecraft: Java Edition 1.7.2 to 26.4.1.
 
 [**Download for Windows**](../../releases/latest/download/release.zip) · [All releases](../../releases)
 
@@ -14,12 +15,14 @@ Paint, model, record and code your pack in one app. Patina writes every file in 
 
 </div>
 
-## Get started
+## Make your first pack
 
 1. Download [`release.zip`](../../releases/latest/download/release.zip) and extract it anywhere.
 2. Open the `Patina` folder and run `Patina.exe`. There is nothing else to install.
-3. Create a project, pick your Minecraft version and change something.
-4. Press **Export**, then install the pack straight into Minecraft or save it as a ZIP.
+3. Create a project and pick your Minecraft version. Every original texture, model and sound is there, ready to change.
+4. Press **Export**, then install the pack straight into Minecraft or save it as a ZIP to share.
+
+Already have a pack? Drop its ZIP into Patina to edit it, or to move it to another Minecraft version.
 
 Windows may warn you because the app isn't signed. Choose **More info**, then **Run anyway**.
 
@@ -42,12 +45,12 @@ Then place it by dragging it in the preview: on a head, in a hand, in the invent
 | <img src="docs/images/pull.png" alt="A bow being pulled back, seen from the player's eyes"> | <img src="docs/images/slot.png" alt="The copper crown in an inventory slot next to other items"> |
 
 ### Custom items
-Give any item a new look using text, a number or a switch, and copy the command that gives it to you.
+Add new swords, hats or tools without replacing the originals. Patina sets up the custom model data and gives you the command to get the item in the game. No mods needed.
 
 <img src="docs/images/custom-items.png" alt="The copper crown as a custom item, with its command">
 
 ### Screen effects
-Stack layers like in a photo editor, start from a template, or write the shader yourself with suggestions and a live preview.
+Change how the whole game looks. Stack layers like in a photo editor, start from a template, or write the shader yourself with suggestions and a live preview.
 
 | Photo editor | Code |
 | --- | --- |
@@ -57,6 +60,29 @@ Stack layers like in a photo editor, start from a template, or write the shader 
 Replace, record or trim any sound. Add fonts and icons. Change any text in the game.
 
 <img src="docs/images/sounds.png" alt="The sound editor">
+
+## Questions
+
+**Do I need to know how to code?**
+No. Everything can be done by clicking, painting and dragging. If you do code, you can edit the JSON and shaders directly, with suggestions as you type.
+
+**Is a texture pack the same as a resource pack?**
+Yes. Minecraft renamed texture packs to resource packs in 1.6, when they started to include sounds, models and text as well as textures.
+
+**Which Minecraft versions does it support?**
+Java Edition from 1.7.2 to 26.4.1. Some features depend on the version. Custom items, for example, need 1.9 or newer.
+
+**Does it work with Bedrock Edition?**
+Patina makes packs for Java Edition only. It can import Bedrock models and turn them into Java ones.
+
+**Can I use my Blockbench models?**
+Yes. Import the `.bbmodel` file and its textures come with it. Minecraft models are made of cubes, so smooth shapes and animations are left out.
+
+**Will other players see my pack on a server?**
+Only if they have it installed too, or if the server sends it to them.
+
+**Does it run on Mac or Linux?**
+The download is for Windows, and that's the only system it has been tested on. You can try [running it from source](#run-from-source) on others.
 
 ## Shortcuts
 
