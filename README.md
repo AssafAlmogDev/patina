@@ -6,10 +6,12 @@
 
 **Anyone can make a Minecraft texture pack.**
 
-If you can paint, or just know what looks good, you can make your own pack. Patina is a free app that takes care of the files, folders and code for you.
+If you can paint, or just know what looks good, you can make your own pack. Patina is a free app that takes care of the files, folders and code for you. Its code is open for anyone to read, change and share.
 Works with Minecraft: Java Edition 1.7.2 to 26.4.1.
 
 [**Download for Windows**](../../releases/latest/download/release.zip) · [All releases](../../releases)
+
+If you like Patina, please give it a ⭐. It helps other people find it.
 
 <img src="docs/images/paint.png" alt="Painting a pig, with the flat texture and the 3D mob side by side">
 
@@ -68,6 +70,9 @@ Replace, record or trim any sound. Add fonts and icons. Change any text in the g
 <img src="docs/images/sounds.png" alt="The sound editor">
 
 ## Questions
+
+**Is it really free?**
+Yes. There is nothing to pay for, and the packs you make are yours.
 
 **Do I need to know how to code?**
 No, and you don't need to know how pack files work either. Everything can be done by clicking, painting and dragging. If you do code, you can also edit the JSON and shaders directly, with suggestions as you type.
@@ -132,6 +137,15 @@ npm start
 | `electron/` | The desktop window |
 
 `PATINA_HOME` changes where projects are stored. `PATINA_MINECRAFT` points to a different Minecraft folder.
+
+## License
+
+Do whatever you want with Patina: use it, change it, share it. You don't need to give credit. There are only two rules:
+
+- Don't say you made it.
+- Don't sell it.
+
+The packs you make with it are yours. The full text is in [LICENSE](LICENSE).
 
 ---
 

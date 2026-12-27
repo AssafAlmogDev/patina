@@ -17,7 +17,7 @@ fs.writeFileSync(path.join(app, 'package.json'), JSON.stringify({ name, productN
 fs.writeFileSync(path.join(out, 'icon.ico'), ico());
 const electronVersion = JSON.parse(fs.readFileSync(path.join(root, 'node_modules/electron/package.json'), 'utf8')).version;
 const [made] = await packager({ dir: app, out, name: productName, executableName: productName, platform: 'win32', arch: 'x64', electronVersion, icon: path.join(out, 'icon.ico'), prune: false, asar: false, overwrite: true, win32metadata: { FileDescription: productName, ProductName: productName, CompanyName: '' } });
-fs.renameSync(made, path.join(out, productName));
+fs.renameSync(made, path.join(out, productName)); fs.copyFileSync(path.join(root, 'LICENSE'), path.join(out, productName, 'Patina license.txt'));
 execFileSync(path.join(process.env.SystemRoot || 'C:/Windows', 'System32/tar.exe'), ['-a', '-c', '-f', 'release.zip', productName], { cwd: out });
 fs.copyFileSync(path.join(out, 'release.zip'), path.join(final, 'release.zip'));
 // The unpacked copy is only replaced when it isn't running; renaming fails without touching anything if it is.
