@@ -1,0 +1,4 @@
+{ "version": "0.0.1", "configurations": [
+  { "name": "patina-server", "runtimeExecutable": "node", "runtimeArgs": ["server/dev-test.mjs"], "port": 4872 },
+  { "name": "patina-web", "runtimeExecutable": "node", "runtimeArgs": ["node_modules/vite/bin/vite.js"], "port": 5178 }
+] }

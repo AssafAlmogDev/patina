@@ -1,0 +1,11 @@
+// Minecraft's § formatting codes, for descriptions and font previews.
+import type { ReactNode } from 'react';
+export const COLORS: Record<string, string> = { 0: '#000000', 1: '#0000aa', 2: '#00aa00', 3: '#00aaaa', 4: '#aa0000', 5: '#aa00aa', 6: '#ffaa00', 7: '#aaaaaa', 8: '#555555', 9: '#5555ff', a: '#55ff55', b: '#55ffff', c: '#ff5555', d: '#ff55ff', e: '#ffff55', f: '#ffffff' };
+export interface Run { text: string; color?: string; bold?: boolean; italic?: boolean; under?: boolean; strike?: boolean; magic?: boolean }
+export function parseCodes(s: string): Run[] {
+  const out: Run[] = []; let cur: Omit<Run, 'text'> = {}, t = ''; const push = () => { if (t) out.push({ ...cur, text: t }); t = ''; };
+  for (let i = 0; i < s.length; i++) { const k = s[i + 1]?.toLowerCase(); if (s[i] === '§' && k && /[0-9a-fk-or]/.test(k)) { push(); i++; if (k === 'r') cur = {}; else if (k in COLORS) cur = { color: COLORS[k] }; else cur = { ...cur, [{ k: 'magic', l: 'bold', m: 'strike', n: 'under', o: 'italic' }[k]!]: true }; } else t += s[i]; } push(); return out;
+}
+/** Flattens a JSON text component to § text so it can be edited in one field. */
+export function plain(d: any): string { if (d == null) return ''; if (typeof d !== 'object') return String(d); if (Array.isArray(d)) return d.map(plain).join(''); const c = Object.entries(COLORS).find(([, h]) => h === d.color)?.[0] || ({ black: '0', dark_blue: '1', dark_green: '2', dark_aqua: '3', dark_red: '4', dark_purple: '5', gold: '6', gray: '7', dark_gray: '8', blue: '9', green: 'a', aqua: 'b', red: 'c', light_purple: 'd', yellow: 'e', white: 'f' } as any)[d.color]; return `${c ? `§${c}` : ''}${d.bold ? '§l' : ''}${d.italic ? '§o' : ''}${d.underlined ? '§n' : ''}${d.text || d.translate || ''}${plain(d.extra)}`; }
+export const McText = ({ s, base = '#aaaaaa' }: { s: string; base?: string }): ReactNode => <span style={{ color: base, whiteSpace: 'pre-wrap' }}>{parseCodes(s).map((r, i) => <span key={i} style={{ color: r.color, fontWeight: r.bold ? 700 : undefined, fontStyle: r.italic ? 'italic' : undefined, textDecoration: [r.under && 'underline', r.strike && 'line-through'].filter(Boolean).join(' ') || undefined }}>{r.text}</span>)}</span>;

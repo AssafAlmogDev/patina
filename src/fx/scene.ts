@@ -1,0 +1,18 @@
+// A small landscape made from the pack's own textures, used behind effect and colour previews.
+import * as THREE from 'three';
+import { buildCubes } from '../core/three';
+import { resolveModel, type Element } from '../core/resolve';
+import { exists, useStore } from '../core/store';
+let cache: { k: string; c: HTMLCanvasElement } | null = null;
+export async function sceneCanvas(): Promise<HTMLCanvasElement> {
+  const s = useStore.getState(), k = `${s.projectId}${s.meta?.version}${s.rev}`; if (cache?.k === k) return cache.c;
+  const pick = (...n: string[]) => n.find((x) => exists(`assets/minecraft/models/block/${x}.json`)), els: Element[] = [], tx: Record<string, string> = {}, memo = new Map<string, any>();
+  const put = async (n: string | undefined, x: number, y: number, z: number) => { if (!n) return; let r = memo.get(n); if (!r) memo.set(n, (r = await resolveModel(`block/${n}`))); for (const [a, b] of Object.entries<string>(r.textures)) tx[`${n}/${a}`] = b.startsWith('#') ? `#${n}/${b.slice(1)}` : b; const o = [x * 16, y * 16, z * 16], m = (v: number[]) => v.map((q, i) => q + o[i]); for (const e of r.elements) els.push({ ...e, from: m(e.from), to: m(e.to), rotation: e.rotation && { ...e.rotation, origin: m(e.rotation.origin || [8, 8, 8]) }, faces: Object.fromEntries(Object.entries<any>(e.faces).map(([f, q]) => [f, { ...q, texture: q.texture.startsWith('#') ? `#${n}/${q.texture.slice(1)}` : q.texture }])) }); };
+  const grass = pick('grass_block', 'grass_normal', 'grass'), log = pick('oak_log'), leaf = pick('oak_leaves'), stone = pick('stone'), ore = pick('diamond_ore'), h = (x: number, z: number) => Math.round(1.2 * Math.sin(x * 0.55) + 1.1 * Math.cos(z * 0.5 + 1) + (z > 7 ? (z - 7) * 0.55 : 0));
+  for (let x = -9; x < 10; x++) for (let z = -5; z < 14; z++) { const y = h(x, z), low = Math.min(h(x - 1, z), h(x + 1, z), h(x, z - 1), y); await put(z > 10 && (x + z) % 3 ? stone : grass, x, y, z); for (let q = low; q < y; q++) await put((x * 7 + z * 3 + q) % 11 === 0 ? ore : stone, x, q, z); if ((x * 13 + z * 29) % 17 === 0 && z < 10) await put(pick('poppy', 'flower_rose'), x, y + 1, z); if ((x * 5 + z * 11) % 13 === 0 && z < 10) await put(pick('dandelion', 'flower_dandelion'), x, y + 1, z); }
+  for (const [tx0, tz] of [[-4, 6], [5, 5]]) { const y = h(tx0, tz) + 1; for (let i = 0; i < 4; i++) await put(log, tx0, y + i, tz); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let c = 2; c < 5; c++) if (Math.abs(a) + Math.abs(b) + (c === 4 ? 1 : 0) < 4 && (a || b || c === 4)) await put(leaf, tx0 + a, y + c, tz + b); }
+  await put(pick('crafting_table'), 1, h(1, 3) + 1, 3); await put(pick('furnace_on', 'furnace'), 2, h(2, 3) + 1, 3); await put(pick('pumpkin', 'carved_pumpkin'), -1, h(-1, 4) + 1, 4);
+  const b = await buildCubes(els, tx, 0x7cbd6b), scene = new THREE.Scene(), W = 854, H = 480, r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }), cam = new THREE.PerspectiveCamera(62, W / H, 1, 900); r.setSize(W, H, false);
+  const sky = document.createElement('canvas'); sky.width = 2; sky.height = 128; const g = sky.getContext('2d')!, gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#6d9ff2'); gr.addColorStop(0.7, '#c5dafa'); g.fillStyle = gr; g.fillRect(0, 0, 2, 128); const bg = new THREE.CanvasTexture(sky); bg.colorSpace = THREE.SRGBColorSpace; scene.background = bg; scene.fog = new THREE.Fog('#c5dafa', 260, 520); scene.add(b.group); cam.position.set(16, 78, -62); cam.lookAt(12, 34, 70); r.render(scene, cam);
+  const out = document.createElement('canvas'); out.width = W; out.height = H; out.getContext('2d')!.drawImage(r.domElement, 0, 0); b.dispose(); r.dispose(); r.forceContextLoss(); cache = { k, c: out }; return out;
+}
