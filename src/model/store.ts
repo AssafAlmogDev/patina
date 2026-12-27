@@ -38,7 +38,9 @@ dropHooks.revert.add((p) => { clearTimeout(timers.get(p)); if (G().all[p]) useMo
 
 export const live = (p: string, m: Model) => patch(p, { m });
 export function commit(p: string, m: Model, base?: Model, sel?: number[]) { const s = G().all[p]; if (!s) return; patch(p, { m, past: [...s.past.slice(-149), base || s.m], future: [], ...(sel ? { sel } : {}) }); touch(p); }
-export function step(p: string, back: boolean) { const s = G().all[p], l = back ? s?.past : s?.future; if (!l?.length) return; const m = l[l.length - 1], n = m.elements?.length || 0; patch(p, { m, sel: s.sel.filter((i) => i < n), past: back ? s.past.slice(0, -1) : [...s.past, s.m], future: back ? [...s.future, s.m] : s.future.slice(0, -1) }); touch(p); }
+export function step(p: string, back: boolean) { const s = G().all[p], l = back ? s?.past : s?.future; if (!l?.length) return; const m = l[l.length - 1], was = s.m.elements || [], now = m.elements || [], n = now.length, came = n > was.length ? now.flatMap((e, i) => was.includes(e) ? [] : [i]) : [];
+  // Pieces that come back are selected, so you can carry on with them.
+  patch(p, { m, sel: came.length && came.length <= n - was.length ? came : s.sel.filter((i) => i < n), past: back ? s.past.slice(0, -1) : [...s.past, s.m], future: back ? [...s.future, s.m] : s.future.slice(0, -1) }); touch(p); }
 export const select = (p: string, sel: number[]) => patch(p, { sel });
 export const setFace = (p: string, face: string) => patch(p, { face });
 export const updEls = (m: Model, idx: number[], fn: (e: El, i: number) => El): Model => ({ ...m, elements: (m.elements || []).map((e, i) => idx.includes(i) ? fn(e, i) : e) });

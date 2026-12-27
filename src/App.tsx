@@ -1,5 +1,5 @@
 import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { PanelLeft, Search, Sun, Moon, Loader, Check, Home as HomeIcon, TriangleAlert, PackageCheck } from 'lucide-react';
+import { PanelLeft, Search, Sun, Moon, Loader, Check, Upload, Home as HomeIcon, TriangleAlert, PackageCheck } from 'lucide-react';
 import { useStore, go, setTheme, allFiles, nice, toast, run, reload } from './core/store';
 import { PAGES } from './pages/registry';
 import { Overlays, IB, Btn, cx, Tex, StatusTag, Empty } from './ui/kit';
@@ -7,6 +7,7 @@ import { Home } from './pages/Home';
 import { openAsset } from './core/actions';
 import { categoryOf, CATEGORIES } from '../shared/pack.js';
 import { importInto } from './core/importer';
+import { ImportDialog } from './ui/Import';
 import { Picks } from './ui/pick';
 import { Places } from './texture/Place';
 import { Design } from './ui/Design';
@@ -45,12 +46,12 @@ function Palette({ close }: { close: () => void }) {
 
 export function App() {
   const { meta, route, theme, projectId, saving, overlay } = useStore();
-  const [min, setMin] = useState(() => localStorage.getItem('side') === '1'), [pal, setPal] = useState(false), [keys, setKeys] = useState(false), [drag, setDrag] = useState(false);
+  const [min, setMin] = useState(() => localStorage.getItem('side') === '1'), [pal, setPal] = useState(false), [keys, setKeys] = useState(false), [imp, setImp] = useState(false), [drag, setDrag] = useState(false);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (useStore.getState().meta) setPal((p) => !p); } };
     let n = 0; const has = (e: DragEvent) => e.dataTransfer?.types.includes('Files');
     const en = (e: DragEvent) => { if (has(e) && useStore.getState().meta) { n++; setDrag(true); } }, lv = (e: DragEvent) => { if (has(e) && --n <= 0) { n = 0; setDrag(false); } }, ov = (e: DragEvent) => { if (has(e)) e.preventDefault(); };
-    const dr = (e: DragEvent) => { n = 0; setDrag(false); if (e.dataTransfer?.files.length) { e.preventDefault(); if (useStore.getState().meta) run(() => importInto([...e.dataTransfer!.files])); } };
+    const dr = (e: DragEvent) => { n = 0; setDrag(false); if (e.dataTransfer?.files.length) { e.preventDefault(); setImp(false); if (useStore.getState().meta) run(() => importInto([...e.dataTransfer!.files])); } };
     const dd = () => { n = 0; setDrag(false); };
     addEventListener('keydown', k, true); addEventListener('dragenter', en); addEventListener('dragleave', lv); addEventListener('dragover', ov); addEventListener('drop', dr); addEventListener('patina-dropped', dd);
     return () => { removeEventListener('keydown', k, true); removeEventListener('dragenter', en); removeEventListener('dragleave', lv); removeEventListener('dragover', ov); removeEventListener('drop', dr); removeEventListener('patina-dropped', dd); };
@@ -67,8 +68,8 @@ export function App() {
       <button className="btn ghost" title="All projects" onClick={() => go('home')}><HomeIcon size={15} /><span className="trunc" style={{ maxWidth: 200 }}>{meta.name}</span></button><button className="tag" style={{ border: 0, cursor: 'pointer' }} title="Change Minecraft version" onClick={() => go('settings')}>{meta.version}</button>
       <div className="grow" style={{ display: 'grid', placeItems: 'center' }}><button className="palbtn" onClick={() => setPal(true)}><Search size={15} /><span className="grow trunc" style={{ textAlign: 'left' }}>Search everything</span><kbd>Ctrl K</kbd></button></div>
       <span className="row small faint" aria-live="polite">{saving ? <><Loader size={13} />Saving</> : <><Check size={13} />Saved</>}</span>
-      <IB icon={theme === 'dark' ? Sun : Moon} title={theme === 'dark' ? 'Light theme' : 'Dark theme'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} /><Design keys={() => setKeys(true)} /><Btn icon={PackageCheck} onClick={() => go('export')}>Export</Btn></header>
+      <IB icon={theme === 'dark' ? Sun : Moon} title={theme === 'dark' ? 'Light theme' : 'Dark theme'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} /><Design keys={() => setKeys(true)} /><Btn icon={Upload} title="Add models, textures, sounds or a whole pack" onClick={() => setImp(true)}>Import</Btn><Btn icon={PackageCheck} onClick={() => go('export')}>Export</Btn></header>
       <main className="view" key={page.id}><Guard k={page.id + projectId}><Suspense fallback={<Empty icon={Loader} title="Opening" />}><page.view arg={route.arg} key={projectId!} /></Suspense></Guard></main></div>
-    {pal && <Palette close={() => setPal(false)} />}{drag && <div className="drop">Drop to add to your pack</div>}{keys && <Shortcuts close={() => setKeys(false)} />}<Picks /><Places /><Overlays /></div>;
+    {pal && <Palette close={() => setPal(false)} />}{drag && <div className="drop">Drop to add to your pack</div>}{imp && <ImportDialog close={() => setImp(false)} />}{keys && <Shortcuts close={() => setKeys(false)} />}<Picks /><Places /><Overlays /></div>;
 }
 export { toast, reload };

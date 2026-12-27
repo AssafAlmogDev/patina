@@ -1,13 +1,14 @@
 // Creating, converting and importing models.
 import { pick } from '../ui/pick';
-import { apply, go, putBytes, toast, useStore, readJson, allFiles, exists, type Op } from '../core/store';
+import { apply, go, putBytes, toast, useStore, readJson, pickFiles, exists, type Op } from '../core/store';
 import { freePath, ownPath } from '../core/actions';
 import { decodeImage, encodePng, blank, type Bitmap } from '../core/png';
 import { ask } from '../ui/kit';
 import { cube, type El, type Model } from './store';
 import { resolveModel, resolveJson, texId, texPath } from '../core/resolve';
 import { texCanvas, FACES } from '../core/three';
-import { slug } from '../../shared/pack.js';
+import { fullId, slug } from '../../shared/pack.js';
+import { fromGeometry, isBlockbench, isGeometry, readBlockbench } from '../../shared/blockbench.js';
 
 export const modelId = (path: string) => path.replace(/^assets\/([^/]+)\/models\/(.+)\.json$/, '$1:$2');
 export const texRef = (path: string) => path.replace(/^assets\/([^/]+)\/textures\/(.+)\.png$/, '$1:$2');
@@ -56,23 +57,42 @@ export async function newModel() {
   if (!v) return; const src = v.shape === 'copy' ? (await pick({ title: 'Which model do you want to copy?', kinds: ['model'] }))?.path : undefined; if (v.shape === 'copy' && !src) return;
   go('models', await createModel(v.name, v.kind, v.shape, src));
 }
-export async function importModel(f: File) {
-  const { caps } = useStore.getState(); let j: any; try { j = JSON.parse((await f.text()).replace(/^\uFEFF/, '')); } catch { throw new Error(`${f.name} is not a readable model file.`); }
-  const name = f.name.replace(/\.(json|bbmodel)$/i, ''), path = freePath(ownPath('models/item', name, '.json')), ops: Op[] = []; let m: any;
-  if (j.meta?.model_format || Array.isArray(j.outliner)) {
-    const res = j.resolution || { width: 16, height: 16 }, tx: Record<string, string> = {};
-    for (const [i, t] of (j.textures || []).entries()) { if (!t.source?.startsWith('data:')) continue; const p = freePath(ownPath(`textures/${caps.itemDir}`, `${name}_${String(t.name || i).replace(/\.png$/, '')}`, '.png')); ops.push(putBytes(p, encodePng(await decodeImage(await (await fetch(t.source)).blob())))); tx[i] = texRef(p); if (i === 0) tx.particle = tx[i]; }
-    const group = new Map<string, string>(); const walk = (l: any[], g: string) => l?.forEach((n) => typeof n === 'string' ? g && group.set(n, g) : walk(n.children, g || n.name || (j.groups || []).find((x: any) => x.uuid === n.uuid)?.name || 'Group')); walk(j.outliner, '');
-    const els: El[] = []; for (const e of j.elements || []) {
-      if (e.type && e.type !== 'cube') continue; const r = e.rotation || [0, 0, 0], n = r.filter((x: number) => x).length, g = e.inflate || 0, faces: any = {}; let uvs = e.faces;
-      if (e.box_uv && !uvs?.north?.uv) uvs = {}; for (const k of FACES) { const q = uvs?.[k]; if (!q || q.texture === null) continue; const ti = q.texture ?? 0, tt = j.textures?.[ti] || {}, W = tt.uv_width || res.width, H = tt.uv_height || res.height; faces[k] = { uv: [q.uv[0] * 16 / W, q.uv[1] * 16 / H, q.uv[2] * 16 / W, q.uv[3] * 16 / H], texture: `#${ti}`, ...(q.rotation ? { rotation: q.rotation } : {}), ...(q.cullface ? { cullface: q.cullface } : {}), ...(q.tint >= 0 ? { tintindex: q.tint } : {}) }; }
-      if (n > 1 && !caps.freeRotation) toast(`“${e.name}” uses rotation on several axes, which ${useStore.getState().meta!.version} can’t show. Only one axis was kept.`); const a = r.findIndex((x: number) => x), rot = !n ? undefined : n === 1 && Math.abs(r[a]) <= 45 && r[a] % 22.5 === 0 || !caps.freeRotation ? { origin: e.origin || [8, 8, 8], axis: 'xyz'[a], angle: Math.max(-45, Math.min(45, Math.round(r[a] / 22.5) * 22.5)) } : { origin: e.origin || [8, 8, 8], x: r[0], y: r[1], z: r[2] };
-      els.push({ name: e.name, from: e.from.map((x: number) => x - g), to: e.to.map((x: number) => x + g), ...(rot ? { rotation: rot } : {}), ...(e.shade === false ? useStore.getState().caps.shadeOverride ? { shade_direction_override: 'up' } : { shade: false } : {}), faces, group: group.get(e.uuid) });
+const isModelFile = (f: File) => /\.(json|bbmodel)$/i.test(f.name), base = (s: string) => slug(s.split(/[\\/:]/).pop()!.replace(/\.\w+$/, ''));
+export interface Loaded { name: string; m: any; ops: Op[]; notes: string[]; used: Set<File> }
+/** Reads a Blockbench, Bedrock or Minecraft model. Pictures are matched by name, and asked for when they are missing. */
+export async function readModel(f: File, pics: File[] = []): Promise<Loaded> {
+  const { caps, meta } = useStore.getState(); let j: any; try { j = JSON.parse((await f.text()).replace(/^\uFEFF/, '')); } catch { throw new Error(`${f.name} is not a readable model file.`); }
+  const name = f.name.replace(/(\.geo)?\.(json|bbmodel)$/i, ''), ops: Op[] = [], notes: string[] = [], used = new Set<File>(), taken = new Set<string>(); let m: any;
+  const save = (label: string, png: Bitmap, anim?: any) => { let p = freePath(ownPath(`textures/${caps.itemDir}`, label, '.png')); while (taken.has(p)) p = p.replace(/\.png$/, '_b.png'); taken.add(p); ops.push(putBytes(p, encodePng(png))); if (anim) ops.push({ op: 'put', path: `${p}.mcmeta`, json: { animation: anim } }); return texRef(p); };
+  /** Finds the missing pictures among the dropped files, then asks once. */
+  const find = async (want: string[]) => { const get = (l: File[]) => want.map((w) => l.find((x) => base(x.name) === base(w))); let got = get(pics); if (got.some((x) => !x)) { const miss = want.filter((_, i) => !got[i]); if (miss.length === 1 && pics.length === 1 && !got.includes(pics[0])) got = got.map((x) => x || pics[0]); else if (await ask({ title: miss.length === 1 ? 'Add the picture for this model?' : `Add the ${miss.length} pictures for this model?`, body: `${name} doesn’t include ${miss.length === 1 ? 'its texture' : 'these textures'}: ${miss.slice(0, 6).join(', ')}. You can also continue without and paint or choose one later.`, ok: 'Choose pictures', cancel: 'Continue without' })) { const more = await pickFiles('image/*', true), g2 = get(more); let rest = more.filter((x) => !g2.includes(x)); got = got.map((x, i) => x || g2[i] || rest.shift()); } } got.forEach((x) => x && used.add(x)); return got; };
+  const geo = isGeometry(j);
+  if (geo || isBlockbench(j)) {
+    const r = readBlockbench(geo ? fromGeometry(j) : j, { free: caps.freeRotation }), tx: Record<string, string> = {};
+    if (!r.elements.length) throw new Error(r.notes.shapes ? `${f.name} is made of smooth shapes (meshes). Minecraft Java models can only have cubes.` : `${f.name} has no cubes in it.`);
+    if (!r.textures.length) r.textures.push({ name: 'texture', source: null, ratio: 0, frametime: 1, interpolate: false });
+    const files = r.textures.some((t) => !t.source) ? await find(r.textures.filter((t) => !t.source).map((t) => t.name)) : []; let n = 0;
+    for (const [i, t] of r.textures.entries()) {
+      const file = t.source ? null : files[n++], img = t.source ? await decodeImage(await (await fetch(t.source)).blob()) : file ? await decodeImage(file) : plain(r.resolution), frames = t.ratio ? img.h / img.w / t.ratio : 1;
+      tx[i] = save(r.textures.length === 1 ? name : `${name} ${t.name}`, img, frames > 1 && Number.isInteger(frames) ? { ...(t.frametime !== 1 ? { frametime: t.frametime } : {}), ...(t.interpolate ? { interpolate: true } : {}), ...(t.ratio !== 1 ? { width: img.w, height: img.h / frames } : {}) } : undefined); if (!i) tx.particle = tx[i];
     }
-    if (!els.length) throw new Error('This Blockbench file has no cubes. Meshes are not supported by Minecraft.');
-    const { save } = await import('./store'); m = save({ textures: tx, elements: els, display: j.display && Object.keys(j.display).length ? j.display : GUI3D });
-    const out = els.some((e) => [...e.from, ...e.to].some((n) => n < -16 || n > 32)); if (out) toast('Some cubes are outside Minecraft’s size limit. Move or shrink them before exporting.', 'error');
-  } else if (j.elements || j.parent || j.textures) m = j; else throw new Error(`${f.name} doesn’t look like a Minecraft model.`);
-  ops.push({ op: 'put', path, json: m }); await apply(ops); toast('Model imported', 'ok'); go('models', path);
+    for (const e of r.elements) { if (e.shade === false && caps.shadeOverride) { delete e.shade; e.shade_direction_override = 'up'; } for (const q of Object.values<any>(e.faces)) if (!(q.texture.slice(1) in tx)) q.texture = '#0'; }
+    const k = Math.min(1, 16 / Math.max(1, r.size)), fit = Object.fromEntries(Object.entries<any>(GUI3D).map(([s, d]) => [s, s === 'head' ? { ...d, scale: d.scale.map(() => Math.min(4, Math.round(1000 / r.notes.scaled) / 1000)) } : { ...d, scale: d.scale.map((x: number) => Math.round(x * k * 1000) / 1000) }]));
+    const { save: write } = await import('./store'); m = { ...r.more, ...write({ textures: tx, elements: r.elements, display: Object.keys(r.display).length ? r.display : fit }) };
+    if (r.notes.shapes) notes.push(`${r.notes.shapes} smooth ${r.notes.shapes === 1 ? 'shape was' : 'shapes were'} left out, because Minecraft only allows cubes.`);
+    if (r.notes.rounded) notes.push(`${r.notes.rounded} ${r.notes.rounded === 1 ? 'cube was' : 'cubes were'} straightened to the closest angle ${meta!.version} allows.`);
+    if (r.notes.scaled < 1) notes.push('It was too big for Minecraft, so it was shrunk to fit.'); else if (r.notes.moved) notes.push('It was moved to fit inside Minecraft’s limits.');
+    if (r.notes.animations) notes.push('Its animations were left out. Resource packs can’t animate models.');
+  } else if (j.elements || j.parent || j.textures) {
+    m = { ...j }; const own: [string, string][] = Object.entries<any>(j.textures || {}).filter((x): x is [string, string] => typeof x[1] === 'string' && !x[1].startsWith('#')), dropped = (id: string) => pics.some((p) => base(p.name) === base(id)), want = [...new Set(own.map((x) => x[1]))].filter((id) => dropped(id) || !exists(texPath(fullId(id))));
+    if (want.length) { const files = await find(want), map = new Map<string, string>(); for (const [i, id] of want.entries()) if (files[i]) map.set(id, save(want.length === 1 ? name : `${name} ${base(id)}`, await decodeImage(files[i]!))); m.textures = Object.fromEntries(Object.entries<any>(j.textures).map(([k, v]) => [k, map.get(v) || v])); if (map.size < want.length) notes.push(`${want.length - map.size} ${want.length - map.size === 1 ? 'picture is' : 'pictures are'} still missing. Click it under Textures to choose one.`); }
+  } else throw new Error(`${f.name} doesn’t look like a 3D model.`);
+  return { name, m, ops, notes, used };
 }
+const plain = ({ width: w, height: h }: { width: number; height: number }) => { const b = blank(Math.min(512, w), Math.min(512, h)); for (let i = 0; i < b.data.length; i += 4) { const x = (i / 4) % b.w, y = Math.floor(i / 4 / b.w); b.data.set((x + y) % 2 ? [196, 190, 184, 255] : [208, 202, 196, 255], i); } return b; };
+export async function importModel(f: File, pics: File[] = []) {
+  const r = await readModel(f, pics), path = freePath(ownPath('models/item', r.name, '.json')); await apply([...r.ops, { op: 'put', path, json: r.m }]);
+  toast(`${r.name} imported${r.notes.length ? `. ${r.notes.join(' ')}` : ''}`, 'ok'); go('models', path); return r.used;
+}
+export const pickModels = async () => { const l = await pickFiles('.bbmodel,.json,image/*', true), pics = l.filter((f) => f.type.startsWith('image/')), files = l.filter(isModelFile); if (l.length && !files.length) throw new Error('Choose a .bbmodel or .json model. You can pick its pictures at the same time.'); return { files, pics }; };
 export const inherited = (m: Model) => m.elements ? null : m.parent ? resolveModel(m.parent) : null;

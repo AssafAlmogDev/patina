@@ -31,9 +31,15 @@ Layers, animation, mirroring and shading, with a live 3D view of blocks and mobs
 <img src="docs/images/inventory.png" alt="The inventory texture with item places marked">
 
 ### 3D models
-Build from cubes or start from an existing item, paint in 3D, then place it in a hand or on a head. Blockbench files can be imported.
+Build from cubes, start from an existing item, or import a model from Blockbench or Bedrock. New cubes are ready to paint, and one button trims pieces that run into each other.
 
 <img src="docs/images/model.png" alt="A copper crown in the 3D model editor">
+
+Then place it by dragging it in the preview: on a head, in a hand, in the inventory, on the ground, in an item frame, or while a bow is being pulled back. You can show any other item see-through in the same spot to line yours up.
+
+| Pulling a bow | In the inventory |
+| --- | --- |
+| <img src="docs/images/pull.png" alt="A bow being pulled back, seen from the player's eyes"> | <img src="docs/images/slot.png" alt="The copper crown in an inventory slot next to other items"> |
 
 ### Custom items
 Give any item a new look using text, a number or a switch, and copy the command that gives it to you.
@@ -59,6 +65,9 @@ Replace, record or trim any sound. Add fonts and icons. Change any text in the g
 | Right click | Erase |
 | Alt + click | Pick a colour |
 | Ctrl + Z, Ctrl + Y | Undo, redo |
+| Ctrl + C, Ctrl + X, Ctrl + V | Copy, cut and paste model pieces, also between models |
+| Shift + A | Add a cube to a model |
+| Alt + drag | Drag out a copy of a model piece |
 | Ctrl + K | Find anything |
 | ? | Show every shortcut in the texture and model editors |
 

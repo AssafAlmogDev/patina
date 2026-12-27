@@ -22,7 +22,7 @@ const K = ({ k }: { k: string }) => <span className="row" style={{ gap: 3 }}>{k.
 const KEYS: [string, [string, string][]][] = [
   ['Painting, flat and 3D', [['Alt + click', 'Pick the colour under the pointer'], ['Right click', ''], ['B', 'Pencil'], ['E', 'Eraser'], ['G', 'Fill'], ['I', 'Colour picker'], ['U', 'Lighten or darken'], ['X', 'Swap the two colours'], ['[ or ]', 'Smaller or bigger brush']]],
   ['Flat canvas', [['L R O', 'Line, rectangle, ellipse'], ['H', 'Gradient'], ['M W V', 'Select, magic wand, move'], ['Space + drag', 'Move the view'], ['Ctrl + scroll', 'Zoom'], ['0', 'Fit to window'], ['Ctrl + V', 'Paste an image as a layer'], ['P', 'Play the animation']]],
-  ['3D models', [['A', 'Add something'], ['V S R', 'Move, resize, rotate'], ['Arrows', 'Nudge the selection'], ['PgUp or PgDn', 'Nudge up or down'], ['Ctrl + D', 'Duplicate'], ['Ctrl + G', 'Group'], ['Ctrl + click', 'Select several'], ['Del', 'Delete']]],
+  ['3D models', [['A', 'Add something'], ['Shift + A', 'Add a cube'], ['V S R', 'Move, resize, rotate'], ['Ctrl + C', 'Copy, also to another model'], ['Ctrl + X', 'Cut'], ['Ctrl + V', 'Paste'], ['Ctrl + D', 'Duplicate'], ['Alt + drag', 'Drag out a copy'], ['Arrows', 'Nudge the selection'], ['PgUp or PgDn', 'Nudge up or down'], ['Shift + drag', 'Select with a box'], ['Ctrl + click', 'Select several'], ['Ctrl + A', 'Select everything'], ['Ctrl + G', 'Group'], ['M', 'Mirror'], ['F', 'Zoom to the selection'], ['1 2 3', 'Look from the front, side or top'], ['Del', 'Delete']]],
   ['Everywhere', [['Ctrl + Z', 'Undo'], ['Ctrl + Y', 'Redo'], ['Ctrl + K', 'Find anything'], ['?', 'This list']]]];
 export function Shortcuts({ close }: { close: () => void }) {
   const right = usePrefs((s) => s.right);
