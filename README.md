@@ -4,6 +4,8 @@
 
 # Patina
 
+Donations: https://payhip.com/b/HFxR2
+
 **Anyone can make a Minecraft texture pack.**
 
 If you can paint, or just know what looks good, you can make your own pack. Patina is a free app that takes care of the files, folders and code for you. Its code is open for anyone to read, change and share.
